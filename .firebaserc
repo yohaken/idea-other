@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "idea-other"
-  }
+  },
+  "targets": {
+    "idea-other": {
+      "hosting": {
+        "deepseek-mychat": [
+          "deepseek-my-chat"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "target": "deepseek-mychat",
     "public": "out",
     "ignore": [
       "firebase.json",
