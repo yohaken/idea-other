@@ -66,7 +66,7 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar shadow-[var(--shadow-lg)]">
+      <div className="bg-[var(--bg-surface)] rounded-2xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar shadow-[var(--shadow-lg)]">
         <h3 className="font-heading text-lg font-bold flex items-center gap-2 mb-5">
           {isEditing ? (
             <>
@@ -208,7 +208,7 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
               >
                 <div
                   className={`
-                    w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform
+                    w-[18px] h-[18px] rounded-full bg-[var(--bg-surface)] shadow-sm transition-transform
                     ${webSearch ? "translate-x-[16px]" : "translate-x-0"}
                   `}
                 />
@@ -239,7 +239,7 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
 
         {/* Preview */}
         {promptPreview && (
-          <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+          <div className="mt-4 p-3 rounded-lg bg-amber-950 border border-amber-800 text-amber-300 text-xs leading-relaxed">
             <strong className="block mb-1 text-[11px] uppercase tracking-wider">
               📋 ตัวอย่าง System Prompt
             </strong>

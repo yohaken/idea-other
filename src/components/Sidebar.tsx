@@ -81,7 +81,7 @@ export function Sidebar({ open, onClose, onNewChat, onOpenSettings }: Props) {
                   text-sm transition-colors group
                   ${
                     c.id === currentChatId
-                      ? "bg-white text-[var(--text-primary)] font-medium shadow-[var(--shadow-xs)]"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium shadow-[var(--shadow-xs)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--border-light)]"
                   }
                 `}
@@ -102,7 +102,7 @@ export function Sidebar({ open, onClose, onNewChat, onOpenSettings }: Props) {
                       e.stopPropagation();
                       deleteChat(c.id);
                     }}
-                    className="opacity-0 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-red-50 rounded px-1.5 py-0.5 text-sm transition-all"
+                    className="opacity-0 group-hover:opacity-100 text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-red-950 rounded px-1.5 py-0.5 text-sm transition-all"
                     title="ลบ"
                   >
                     ×

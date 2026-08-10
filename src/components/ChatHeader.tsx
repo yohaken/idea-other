@@ -21,7 +21,7 @@ export function ChatHeader({
 
   if (!chat) {
     return (
-      <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-light)] bg-white min-h-[48px]">
+      <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-light)] bg-[var(--bg-surface)] min-h-[48px]">
         <button
           onClick={onMenuToggle}
           className="md:hidden p-1.5 rounded-lg hover:bg-[var(--border-light)] text-[var(--text-secondary)]"
@@ -36,7 +36,7 @@ export function ChatHeader({
           สร้างแชทใหม่เพื่อเริ่ม
         </span>
         <div className="flex-1" />
-        <span className="text-xs bg-pink-50 text-pink-800 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer" onClick={onOpenSettings}>
+        <span className="text-xs bg-pink-950 text-pink-300 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer" onClick={onOpenSettings}>
           {settings.model}
         </span>
       </div>
@@ -50,7 +50,7 @@ export function ChatHeader({
   const hasWebSearch = chat.config.webSearch && settings.search.provider !== "none";
 
   return (
-    <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-light)] bg-white min-h-[48px] flex-wrap">
+    <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-light)] bg-[var(--bg-surface)] min-h-[48px] flex-wrap">
       <button
         onClick={onMenuToggle}
         className="md:hidden p-1.5 rounded-lg hover:bg-[var(--border-light)] text-[var(--text-secondary)]"
@@ -91,8 +91,8 @@ export function ChatHeader({
           onClick={onEditConfig}
           className={`text-[11px] px-2 py-0.5 rounded-full font-semibold cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-1 ${
             isSearching
-              ? "bg-blue-50 text-blue-700 animate-pulse"
-              : "bg-blue-50 text-blue-700"
+              ? "bg-blue-950 text-blue-300 animate-pulse"
+              : "bg-blue-950 text-blue-300"
           }`}
         >
           🔍 {isSearching ? "กำลังค้นหา..." : "Web Search"}
@@ -114,7 +114,7 @@ export function ChatHeader({
 
       {/* Model badge */}
       <span
-        className="text-xs bg-pink-50 text-pink-800 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer"
+        className="text-xs bg-pink-950 text-pink-300 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer"
         onClick={onOpenSettings}
       >
         {settings.model}

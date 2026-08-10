@@ -46,7 +46,7 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
   // Login screen
   return (
     <div className="flex items-center justify-center h-dvh bg-[var(--bg-canvas)] px-4">
-      <div className="w-full max-w-sm bg-white rounded-2xl p-8 shadow-[var(--shadow-lg)] text-center animate-fade-in-up">
+      <div className="w-full max-w-sm bg-[var(--bg-surface)] rounded-2xl p-8 shadow-[var(--shadow-lg)] text-center animate-fade-in-up">
         {/* Logo */}
         <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[var(--brand)] to-purple-600 flex items-center justify-center text-white font-black text-3xl">
           DS

@@ -1,54 +1,58 @@
 @import "tailwindcss";
 
 /* =============================================
-   DEEPSEEK MY CHAT — CSS Variables & Theme
+   DEEPSEEK MY CHAT — Dark Theme
    ============================================= */
 
 :root {
   /* Surface */
-  --bg-canvas: #f3f4f6;
-  --bg-surface: #ffffff;
-  --bg-sidebar: #f9fafb;
-  --bg-input: #f3f4f6;
+  --bg-canvas: #0d1117;
+  --bg-surface: #161b22;
+  --bg-sidebar: #0d1117;
+  --bg-input: #0d1117;
 
   /* Borders */
-  --border-light: #e5e7eb;
-  --border-medium: #d1d5db;
+  --border-light: #21262d;
+  --border-medium: #30363d;
 
   /* Text */
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --text-muted: #9ca3af;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #6e7681;
 
   /* Brand */
-  --brand: #4f46e5;
-  --brand-hover: #4338ca;
-  --brand-light: #eef2ff;
-  --brand-soft: #c7d2fe;
+  --brand: #6366f1;
+  --brand-hover: #818cf8;
+  --brand-light: #1c1648;
+  --brand-soft: #312e81;
 
   /* Bubbles */
-  --bubble-user-bg: #4f46e5;
+  --bubble-user-bg: #6366f1;
   --bubble-user-text: #ffffff;
-  --bubble-bot-bg: #ffffff;
-  --bubble-bot-text: #111827;
+  --bubble-bot-bg: #21262d;
+  --bubble-bot-text: #e6edf3;
 
   /* Status */
-  --success: #10b981;
-  --success-light: #d1fae5;
-  --warning: #f59e0b;
-  --warning-light: #fef3c7;
+  --success: #22c55e;
+  --success-light: #0a2e1a;
+  --warning: #eab308;
+  --warning-light: #2e240a;
   --danger: #ef4444;
   --danger-hover: #dc2626;
 
+  /* Tooltip / active tint */
+  --tooltip-bg: #1c2128;
+  --tooltip-border: #30363d;
+
   /* Code */
-  --code-bg: #1e293b;
-  --code-text: #e2e8f0;
+  --code-bg: #0d1117;
+  --code-text: #e6edf3;
 
   /* Shadows */
-  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
-  --shadow-lg: 0 8px 24px rgba(0,0,0,0.14);
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.6);
 
   /* Radii */
   --radius-sm: 8px;
@@ -72,6 +76,7 @@ html {
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
 }
 
 body {
@@ -158,6 +163,7 @@ body {
   margin: 8px 0;
   font-size: 13px;
   line-height: 1.5;
+  border: 1px solid var(--border-light);
 }
 
 .markdown code {

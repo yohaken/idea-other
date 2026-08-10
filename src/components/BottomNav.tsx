@@ -8,7 +8,7 @@ interface Props {
 
 export function BottomNav({ onNewChat, onOpenSettings, onSidebarToggle }: Props) {
   return (
-    <nav className="md:hidden flex items-center justify-around bg-white border-t border-[var(--border-light)] py-2 safe-bottom z-30">
+    <nav className="md:hidden flex items-center justify-around bg-[var(--bg-surface)] border-t border-[var(--border-light)] py-2 safe-bottom z-30">
       <button
         onClick={onSidebarToggle}
         className="flex flex-col items-center gap-0.5 px-3 py-1 text-[var(--text-muted)] active:text-[var(--brand)]"

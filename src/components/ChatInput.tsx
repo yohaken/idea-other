@@ -41,7 +41,7 @@ export function ChatInput() {
   }
 
   return (
-    <div className="bg-white border-t border-[var(--border-light)] p-2 pb-safe md:p-3">
+    <div className="bg-[var(--bg-surface)] border-t border-[var(--border-light)] p-2 pb-safe md:p-3">
       <div className="mx-auto max-w-3xl flex gap-1.5 md:gap-2 bg-[var(--bg-input)] border border-[var(--border-light)] rounded-xl p-1.5 transition-all focus-within:border-[var(--brand)] focus-within:shadow-[0_0_0_3px_rgba(79,70,229,0.10)]">
         <textarea
           ref={textareaRef}

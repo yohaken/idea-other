@@ -58,7 +58,7 @@ export function ApiSettingsModal({ onClose }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar shadow-[var(--shadow-lg)]">
+      <div className="bg-[var(--bg-surface)] rounded-2xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar shadow-[var(--shadow-lg)]">
         <h3 className="font-heading text-lg font-bold flex items-center gap-2 mb-5">
           <svg
             viewBox="0 0 24 24"
