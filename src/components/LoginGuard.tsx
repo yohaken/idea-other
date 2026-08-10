@@ -1,24 +1,41 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
 
 const PASSCODE = "0884818817";
-const STORAGE_KEY = "deepseek_authenticated";
+const AUTH_KEY = "deepseek_authenticated";
+const USER_ID_KEY = "deepseek_user_id";
 
-export function LoginGuard({ children }: { children: React.ReactNode }) {
+const AuthContext = createContext<{ userId: string }>({ userId: "" });
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [userId, setUserId] = useState("");
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    setAuthed(stored === "true");
+    const stored = localStorage.getItem(AUTH_KEY);
+    if (stored === "true") {
+      const uid = localStorage.getItem(USER_ID_KEY) || hashPasscode(PASSCODE);
+      setUserId(uid);
+      setAuthed(true);
+    } else {
+      setAuthed(false);
+    }
   }, []);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (input.trim() === PASSCODE) {
-      localStorage.setItem(STORAGE_KEY, "true");
+      const uid = hashPasscode(PASSCODE);
+      localStorage.setItem(AUTH_KEY, "true");
+      localStorage.setItem(USER_ID_KEY, uid);
+      setUserId(uid);
       setAuthed(true);
       setError("");
     } else {
@@ -27,7 +44,7 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Still checking localStorage
+  // Still loading
   if (authed === null) {
     return (
       <div className="flex items-center justify-center h-dvh bg-[var(--bg-canvas)]">
@@ -40,14 +57,19 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Authenticated → show app
-  if (authed) return <>{children}</>;
+  // Authenticated
+  if (authed) {
+    return (
+      <AuthContext.Provider value={{ userId }}>
+        {children}
+      </AuthContext.Provider>
+    );
+  }
 
   // Login screen
   return (
     <div className="flex items-center justify-center h-dvh bg-[var(--bg-canvas)] px-4">
       <div className="w-full max-w-sm bg-[var(--bg-surface)] rounded-2xl p-8 shadow-[var(--shadow-lg)] text-center animate-fade-in-up">
-        {/* Logo */}
         <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[var(--brand)] to-purple-600 flex items-center justify-center text-white font-black text-3xl">
           DS
         </div>
@@ -87,4 +109,15 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+function hashPasscode(passcode: string): string {
+  // Simple hash to create a stable userId from the passcode
+  let hash = 0;
+  for (let i = 0; i < passcode.length; i++) {
+    const chr = passcode.charCodeAt(i);
+    hash = ((hash << 5) - hash) + chr;
+    hash |= 0;
+  }
+  return "user_" + Math.abs(hash).toString(36);
 }

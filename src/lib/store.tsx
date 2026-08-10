@@ -6,6 +6,7 @@ import React, {
   useReducer,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import type { Chat, ChatConfig, ChatMessage, AppSettings } from "./types";
 import {
@@ -15,6 +16,13 @@ import {
   searchCustom,
   formatSearchResults,
 } from "./constants";
+import { useAuth } from "@/components/LoginGuard";
+import {
+  loadAllChats,
+  saveAllChats,
+  loadSettingsFromFirestore,
+  saveSettingsToFirestore,
+} from "./firestore";
 
 /* ── State ── */
 
@@ -23,6 +31,7 @@ interface StoreState {
   currentChatId: string | null;
   isGenerating: boolean;
   isSearching: boolean;
+  isSyncing: boolean;
   settings: AppSettings;
 }
 
@@ -31,6 +40,7 @@ const initialState: StoreState = {
   currentChatId: null,
   isGenerating: false,
   isSearching: false,
+  isSyncing: true,
   settings: { ...DEFAULT_SETTINGS },
 };
 
@@ -47,12 +57,13 @@ type Action =
   | { type: "SET_BOT_REPLY"; chatId: string; idx: number; content: string }
   | { type: "SET_GENERATING"; value: boolean }
   | { type: "SET_SEARCHING"; value: boolean }
+  | { type: "SET_SYNCING"; value: boolean }
   | { type: "SET_SETTINGS"; settings: AppSettings };
 
 function reducer(state: StoreState, action: Action): StoreState {
   switch (action.type) {
     case "LOAD_CHATS":
-      return { ...state, chats: action.chats };
+      return { ...state, chats: action.chats, isSyncing: false };
     case "LOAD_SETTINGS":
       return { ...state, settings: action.settings };
     case "NEW_CHAT":
@@ -99,6 +110,8 @@ function reducer(state: StoreState, action: Action): StoreState {
       return { ...state, isGenerating: action.value };
     case "SET_SEARCHING":
       return { ...state, isSearching: action.value };
+    case "SET_SYNCING":
+      return { ...state, isSyncing: action.value };
     case "SET_SETTINGS":
       return { ...state, settings: action.settings };
     default:
@@ -127,42 +140,117 @@ export function useStore() {
   return ctx;
 }
 
+function migrateChat(chat: Chat): Chat {
+  if (!chat.config) {
+    chat.config = { sources: ["cn"], responseLanguage: "auto", name: "", webSearch: false, model: "" };
+  } else {
+    if (chat.config.webSearch === undefined) chat.config.webSearch = false;
+    if (chat.config.model === undefined) chat.config.model = "";
+  }
+  return chat;
+}
+
+function migrateSettings(s: unknown): AppSettings {
+  if (!s || typeof s !== "object") return { ...DEFAULT_SETTINGS };
+  const merged = { ...DEFAULT_SETTINGS, ...(s as Record<string, unknown>) } as AppSettings;
+  if (!merged.search) merged.search = { provider: "none", braveApiKey: "", customSearchUrl: "", resultCount: 5 };
+  return merged;
+}
+
+function persistLocal(chats: Chat[], settings: AppSettings) {
+  try {
+    localStorage.setItem("deepseek_my_chats", JSON.stringify(chats));
+    localStorage.setItem("deepseek_settings", JSON.stringify(settings));
+  } catch {}
+}
+
 /* ── Provider ── */
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const { userId } = useAuth();
   const [state, dispatch] = useReducer(reducer, initialState);
+  const syncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isInitialLoad = useRef(true);
 
-  /* hydrate from localStorage */
+  // Debounced sync to Firestore
+  const syncToFirestore = useCallback(
+    (chats: Chat[], settings: AppSettings) => {
+      if (!userId) return;
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      syncTimeoutRef.current = setTimeout(async () => {
+        try {
+          await saveAllChats(userId, chats);
+          await saveSettingsToFirestore(userId, settings);
+        } catch (err) {
+          console.warn("Firestore sync failed:", err);
+        }
+      }, 800);
+    },
+    [userId]
+  );
+
+  // Load data from Firestore on mount (or login)
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("deepseek_my_chats");
-      if (raw) {
-        const chats: Chat[] = JSON.parse(raw);
-        chats.forEach((c) => {
-          if (!c.config) {
-            c.config = { sources: ["cn"], responseLanguage: "auto", name: "", webSearch: false, model: "" };
-          } else {
-            if (c.config.webSearch === undefined) c.config.webSearch = false;
-            if (c.config.model === undefined) c.config.model = "";
+    if (!userId) return;
+
+    async function load() {
+      dispatch({ type: "SET_SYNCING", value: true });
+      try {
+        // Try Firestore first
+        const [remoteChats, remoteSettings] = await Promise.all([
+          loadAllChats(userId).catch(() => null),
+          loadSettingsFromFirestore(userId).catch(() => null),
+        ]);
+
+        // If Firestore has data, use it
+        if (remoteChats && remoteChats.length > 0) {
+          dispatch({ type: "LOAD_CHATS", chats: remoteChats.map(migrateChat) });
+          if (remoteSettings) {
+            dispatch({ type: "LOAD_SETTINGS", settings: migrateSettings(remoteSettings) });
           }
-        });
-        dispatch({ type: "LOAD_CHATS", chats });
-      }
-    } catch {}
-    try {
-      const raw = localStorage.getItem("deepseek_settings");
-      if (raw) {
-        const s = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-        if (!s.search) s.search = { provider: "none", braveApiKey: "", customSearchUrl: "", resultCount: 5 };
-        dispatch({ type: "LOAD_SETTINGS", settings: s });
-      }
-    } catch {}
-  }, []);
+          persistLocal(remoteChats.map(migrateChat), remoteSettings ? migrateSettings(remoteSettings) : DEFAULT_SETTINGS);
+          isInitialLoad.current = false;
+          return;
+        }
 
-  /* persist chats */
+        // Fallback to localStorage
+        let localChats: Chat[] = [];
+        let localSettings: AppSettings = DEFAULT_SETTINGS;
+        try {
+          const raw = localStorage.getItem("deepseek_my_chats");
+          if (raw) localChats = JSON.parse(raw).map(migrateChat);
+        } catch {}
+        try {
+          const raw = localStorage.getItem("deepseek_settings");
+          if (raw) localSettings = migrateSettings(JSON.parse(raw));
+        } catch {}
+
+        if (localChats.length > 0) {
+          dispatch({ type: "LOAD_CHATS", chats: localChats });
+          dispatch({ type: "LOAD_SETTINGS", settings: localSettings });
+          // Push local data up to Firestore
+          try {
+            await saveAllChats(userId, localChats);
+            await saveSettingsToFirestore(userId, localSettings);
+          } catch {}
+        } else {
+          dispatch({ type: "SET_SYNCING", value: false });
+        }
+      } catch {
+        dispatch({ type: "SET_SYNCING", value: false });
+      }
+      isInitialLoad.current = false;
+    }
+
+    load();
+  }, [userId]);
+
+  // Persist to localStorage + Firestore on chat changes (skip initial load)
   useEffect(() => {
-    localStorage.setItem("deepseek_my_chats", JSON.stringify(state.chats));
-  }, [state.chats]);
+    if (isInitialLoad.current) return;
+    persistLocal(state.chats, state.settings);
+    syncToFirestore(state.chats, state.settings);
+  }, [state.chats, state.settings, syncToFirestore]);
 
   /* helpers */
   const getCurrentChat = useCallback(() => {
@@ -197,7 +285,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saveSettings = useCallback((s: AppSettings) => {
-    localStorage.setItem("deepseek_settings", JSON.stringify(s));
     dispatch({ type: "SET_SETTINGS", settings: s });
   }, []);
 

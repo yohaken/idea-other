@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Poppins, Sarabun } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
-import { LoginGuard } from "@/components/LoginGuard";
+import { AuthProvider } from "@/components/LoginGuard";
 import { AppShell } from "@/components/AppShell";
 
 const poppins = Poppins({
@@ -29,11 +29,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="th" className={`${poppins.variable} ${sarabun.variable}`}>
       <body className="font-body bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-        <LoginGuard>
+        <AuthProvider>
           <StoreProvider>
             <AppShell>{children}</AppShell>
           </StoreProvider>
-        </LoginGuard>
+        </AuthProvider>
       </body>
     </html>
   );
