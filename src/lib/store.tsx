@@ -140,9 +140,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const chats: Chat[] = JSON.parse(raw);
         chats.forEach((c) => {
           if (!c.config) {
-            c.config = { sources: ["cn"], responseLanguage: "auto", name: "", webSearch: false };
-          } else if (c.config.webSearch === undefined) {
-            c.config.webSearch = false;
+            c.config = { sources: ["cn"], responseLanguage: "auto", name: "", webSearch: false, model: "" };
+          } else {
+            if (c.config.webSearch === undefined) c.config.webSearch = false;
+            if (c.config.model === undefined) c.config.model = "";
           }
         });
         dispatch({ type: "LOAD_CHATS", chats });
@@ -300,7 +301,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             Authorization: `Bearer ${state.settings.apiKey}`,
           },
           body: JSON.stringify({
-            model: state.settings.model,
+            model: chat.config.model || state.settings.model,
             messages: apiMessages,
             temperature: state.settings.temperature,
             max_tokens: state.settings.maxTokens,

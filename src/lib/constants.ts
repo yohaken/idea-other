@@ -23,6 +23,7 @@ export const DEFAULT_CHAT_CONFIG = {
   responseLanguage: "auto",
   name: "",
   webSearch: false,
+  model: "",
 };
 
 export const DEFAULT_SEARCH_SETTINGS = {

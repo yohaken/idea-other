@@ -32,6 +32,9 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
   const [webSearch, setWebSearch] = useState(
     existing?.config.webSearch ?? DEFAULT_CHAT_CONFIG.webSearch
   );
+  const [model, setModel] = useState(
+    existing?.config.model ?? ""
+  );
 
   const isEditing = !!editingChatId;
   const searchAvailable = settings.search.provider !== "none";
@@ -43,7 +46,7 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
   }
 
   function handleSave() {
-    const config: ChatConfig = { sources, responseLanguage, name: name.trim(), webSearch: webSearch && searchAvailable };
+    const config: ChatConfig = { sources, responseLanguage, name: name.trim(), webSearch: webSearch && searchAvailable, model };
     if (isEditing && editingChatId) {
       updateChatConfig(editingChatId, config);
     } else {
@@ -170,6 +173,24 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
               {lang.label}
             </label>
           ))}
+        </div>
+
+        <hr className="border-t border-[var(--border-light)] my-4" />
+
+        {/* Model selector */}
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
+          🧠 Model
+        </p>
+        <div className="mb-4">
+          <select
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] transition-all font-body"
+          >
+            <option value="">🌐 ตามค่าเริ่มต้น ({settings.model})</option>
+            <option value="deepseek-chat">🧠 deepseek-chat (V3 — แชททั่วไป)</option>
+            <option value="deepseek-reasoner">🔬 deepseek-reasoner (R1 — ใช้เหตุผลขั้นสูง)</option>
+          </select>
         </div>
 
         <hr className="border-t border-[var(--border-light)] my-4" />

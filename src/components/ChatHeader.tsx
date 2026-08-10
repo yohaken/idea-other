@@ -3,6 +3,7 @@
 import type { Chat } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { COUNTRY_SOURCES, RESPONSE_LANGUAGES } from "@/lib/constants";
+import { useState, useRef, useEffect } from "react";
 
 interface Props {
   chat: Chat | null;
@@ -11,13 +12,42 @@ interface Props {
   onOpenSettings: () => void;
 }
 
+const MODELS = [
+  { value: "", label: "🌐 ตามค่าเริ่มต้น" },
+  { value: "deepseek-chat", label: "🧠 deepseek-chat (V3)" },
+  { value: "deepseek-reasoner", label: "🔬 deepseek-reasoner (R1)" },
+];
+
+function modelLabel(value: string): string {
+  const m = MODELS.find((x) => x.value === value);
+  return m ? m.label : value || "🌐 default";
+}
+
 export function ChatHeader({
   chat,
   onMenuToggle,
   onEditConfig,
   onOpenSettings,
 }: Props) {
-  const { settings, isSearching } = useStore();
+  const { settings, isSearching, updateChatConfig } = useStore();
+  const [modelOpen, setModelOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setModelOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  function selectModel(value: string) {
+    if (!chat) return;
+    updateChatConfig(chat.id, { ...chat.config, model: value });
+    setModelOpen(false);
+  }
 
   if (!chat) {
     return (
@@ -37,7 +67,7 @@ export function ChatHeader({
         </span>
         <div className="flex-1" />
         <span className="text-xs bg-pink-950 text-pink-300 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer" onClick={onOpenSettings}>
-          {settings.model}
+          {modelLabel(settings.model)}
         </span>
       </div>
     );
@@ -48,6 +78,7 @@ export function ChatHeader({
   const langObj = RESPONSE_LANGUAGES.find((l) => l.id === langId);
   const langFlag = langObj?.label.split(" ")[0] ?? "";
   const hasWebSearch = chat.config.webSearch && settings.search.provider !== "none";
+  const activeModel = chat.config.model || settings.model;
 
   return (
     <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-light)] bg-[var(--bg-surface)] min-h-[48px] flex-wrap">
@@ -79,7 +110,7 @@ export function ChatHeader({
       {langId && langId !== "auto" && (
         <span
           onClick={onEditConfig}
-          className="text-[11px] bg-[var(--success-light)] text-emerald-800 px-2 py-0.5 rounded-full font-semibold cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-1"
+          className="text-[11px] bg-[var(--success-light)] text-emerald-300 px-2 py-0.5 rounded-full font-semibold cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-1"
         >
           💬 {langFlag}
         </span>
@@ -112,13 +143,37 @@ export function ChatHeader({
 
       <div className="flex-1" />
 
-      {/* Model badge */}
-      <span
-        className="text-xs bg-pink-950 text-pink-300 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer"
-        onClick={onOpenSettings}
-      >
-        {settings.model}
-      </span>
+      {/* Model selector */}
+      <div className="relative" ref={dropdownRef}>
+        <button
+          onClick={() => setModelOpen(!modelOpen)}
+          className="text-xs bg-pink-950 text-pink-300 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer hover:bg-pink-900 transition-colors flex items-center gap-1"
+        >
+          {activeModel === "deepseek-chat" ? "🧠 V3" : activeModel === "deepseek-reasoner" ? "🔬 R1" : "🌐 default"}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        {modelOpen && (
+          <div className="absolute right-0 top-full mt-1 w-56 bg-[var(--bg-surface)] border border-[var(--border-light)] rounded-xl shadow-[var(--shadow-lg)] z-50 py-1 animate-fade-in">
+            {MODELS.map((m) => (
+              <button
+                key={m.value}
+                onClick={() => selectModel(m.value)}
+                className={`w-full text-left px-4 py-2.5 text-sm hover:bg-[var(--border-light)] transition-colors font-body ${
+                  activeModel === m.value ? "text-[var(--brand)] font-semibold" : "text-[var(--text-primary)]"
+                }`}
+              >
+                {m.label}
+                {activeModel === m.value && (
+                  <span className="float-right text-[var(--brand)]">✓</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

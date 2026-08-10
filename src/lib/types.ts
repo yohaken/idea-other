@@ -3,6 +3,7 @@ export interface ChatConfig {
   responseLanguage: string;
   name: string;
   webSearch: boolean;
+  model: string;
 }
 
 export interface ChatMessage {
