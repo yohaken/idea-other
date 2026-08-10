@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSeek Chat</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --user-bubble: #4f46e5;
+            --user-text: #ffffff;
+            --bot-bubble: #f1f5f9;
+            --bot-text: #1e293b;
+            --sidebar-bg: #f1f5f9;
+            --hover: #e2e8f0;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --code-bg: #1e293b;
+            --code-text: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-lg: 0 4px 24px rgba(0,0,0,0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-header h1 svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .new-chat-btn {
+            margin: 12px 16px;
+            padding: 10px 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover { background: var(--primary-hover); }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .chat-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-item:hover { background: var(--hover); }
+        .chat-item.active {
+            background: var(--surface);
+            color: var(--text);
+            font-weight: 500;
+            box-shadow: var(--shadow);
+        }
+
+        .chat-item .delete-btn {
+            opacity: 0;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.15s;
+        }
+
+        .chat-item:hover .delete-btn { opacity: 1; }
+        .chat-item .delete-btn:hover { color: var(--danger); background: #fef2f2; }
+
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .settings-btn {
+            width: 100%;
+            padding: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .settings-btn:hover {
+            background: var(--hover);
+            color: var(--text);
+        }
+
+        /* Main chat area */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            color: var(--text);
+        }
+
+        .menu-toggle:hover { background: var(--hover); }
+
+        .model-badge {
+            font-size: 12px;
+            background: #ede9fe;
+            color: #6d28d9;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user { flex-direction: row-reverse; }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .message.user .avatar {
+            background: var(--primary);
+            color: white;
+        }
+
+        .message.bot .avatar {
+            background: #10b981;
+            color: white;
+        }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .message.user .bubble {
+            background: var(--user-bubble);
+            color: var(--user-text);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .bubble {
+            background: var(--surface);
+            color: var(--bot-text);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .bubble pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 14px 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 8px 0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .bubble code {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 13px;
+        }
+
+        .bubble p { margin: 4px 0; }
+        .bubble p:first-child { margin-top: 0; }
+        .bubble p:last-child { margin-bottom: 0; }
+
+        .bubble ul, .bubble ol { margin: 4px 0; padding-left: 20px; }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 4px 0;
+        }
+
+        .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.6); }
+            40% { transform: scale(1); }
+        }
+
+        /* Input area */
+        .input-area {
+            padding: 16px 20px 20px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            gap: 8px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 6px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-container:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+        }
+
+        .input-container textarea {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            color: var(--text);
+            max-height: 120px;
+            line-height: 1.5;
+        }
+
+        .input-container textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: flex-end;
+        }
+
+        .send-btn:hover { background: var(--primary-hover); }
+        .send-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+        .send-btn svg { width: 18px; height: 18px; }
+
+        /* Empty state */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            padding: 40px;
+        }
+
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state h2 { font-size: 22px; margin-bottom: 8px; color: var(--text); }
+        .empty-state p { font-size: 14px; text-align: center; max-width: 400px; line-height: 1.6; }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--bg);
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+        }
+
+        .form-group input[type="password"] {
+            letter-spacing: 2px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .form-row .form-group { flex: 1; }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover { background: var(--hover); }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover { background: var(--danger-hover); }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-dot.configured { background: #10b981; }
+        .status-dot.missing { background: #f59e0b; }
+
+        .hint-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                z-index: 50;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+                box-shadow: var(--shadow-lg);
+            }
+
+            .menu-toggle { display: block; }
+
+            .message { max-width: 100%; }
+
+            .form-row { flex-direction: column; gap: 0; }
+        }
+
+        .overlay-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 40;
+        }
+
+        @media (max-width: 768px) {
+            .overlay-bg.open { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar Overlay for Mobile -->
+<div class="overlay-bg" id="overlayBg" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h1>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            DeepSeek Chat
+        </h1>
+    </div>
+    <button class="new-chat-btn" onclick="newChat()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        New Chat
+    </button>
+    <div class="chat-list" id="chatList"></div>
+    <div class="sidebar-footer">
+        <button class="settings-btn" onclick="openSettings()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            API Settings
+        </button>
+    </div>
+</aside>
+
+<!-- Main Chat -->
+<div class="main">
+    <div class="chat-header">
+        <button class="menu-toggle" onclick="toggleSidebar()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        </button>
+        <span id="currentModel">DeepSeek Chat</span>
+        <span class="model-badge" id="modelBadge">deepseek-chat</span>
+    </div>
+
+    <div class="messages" id="messages">
+        <div class="empty-state" id="emptyState">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <h2>DeepSeek Chat</h2>
+            <p>Powered by DeepSeek API. Configure your API key in settings to start chatting.</p>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-container">
+            <textarea
+                id="userInput"
+                placeholder="Type your message..."
+                rows="1"
+                onkeydown="handleKeyDown(event)"
+            ></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal" style="display:none" onclick="if(event.target===this)closeSettings()">
+    <div class="modal">
+        <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            API Settings
+        </h3>
+
+        <div class="form-group">
+            <label>DeepSeek API Key</label>
+            <input type="password" id="apiKeyInput" placeholder="sk-...">
+            <div class="hint-text">
+                Get your key at <a href="https://platform.deepseek.com/api_keys" target="_blank" style="color:var(--primary)">platform.deepseek.com</a>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>API Base URL</label>
+            <input type="text" id="baseUrlInput" placeholder="https://api.deepseek.com">
+        </div>
+
+        <div class="form-group">
+            <label>Model</label>
+            <select id="modelInput">
+                <option value="deepseek-chat">deepseek-chat</option>
+                <option value="deepseek-reasoner">deepseek-reasoner</option>
+            </select>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Temperature</label>
+                <input type="number" id="temperatureInput" min="0" max="2" step="0.1" placeholder="0.7">
+            </div>
+            <div class="form-group">
+                <label>Max Tokens</label>
+                <input type="number" id="maxTokensInput" min="1" max="65536" placeholder="4096">
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeSettings()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============ State ============
+let chats = [];
+let currentChatId = null;
+let isGenerating = false;
+
+const defaultSettings = {
+    apiKey: '',
+    baseUrl: 'https://api.deepseek.com',
+    model: 'deepseek-chat',
+    temperature: 0.7,
+    maxTokens: 4096
+};
+
+let settings = { ...defaultSettings };
+
+// ============ DOM ============
+const $ = (id) => document.getElementById(id);
+
+// ============ Init ============
+function init() {
+    loadSettings();
+    loadChats();
+    if (chats.length === 0) {
+        newChat();
+    } else {
+        switchChat(chats[0].id);
+    }
+    renderChatList();
+    updateUI();
+
+    // Auto-resize textarea
+    const textarea = $('userInput');
+    textarea.addEventListener('input', () => {
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+    });
+}
+
+// ============ Settings ============
+function loadSettings() {
+    try {
+        const saved = localStorage.getItem('deepseek_settings');
+        if (saved) {
+            settings = { ...defaultSettings, ...JSON.parse(saved) };
+        }
+    } catch (e) {}
+    $('apiKeyInput').value = settings.apiKey;
+    $('baseUrlInput').value = settings.baseUrl;
+    $('modelInput').value = settings.model;
+    $('temperatureInput').value = settings.temperature;
+    $('maxTokensInput').value = settings.maxTokens;
+}
+
+function saveSettings() {
+    settings.apiKey = $('apiKeyInput').value.trim();
+    settings.baseUrl = $('baseUrlInput').value.trim() || 'https://api.deepseek.com';
+    settings.model = $('modelInput').value;
+    settings.temperature = parseFloat($('temperatureInput').value) || 0.7;
+    settings.maxTokens = parseInt($('maxTokensInput').value) || 4096;
+
+    localStorage.setItem('deepseek_settings', JSON.stringify(settings));
+    closeSettings();
+    updateUI();
+
+    // Reload current chat or show empty state
+    if (!settings.apiKey) {
+        // Clear current conversation context
+        if (currentChatId) {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (chat) chat.apiConfigured = false;
+        }
+    } else {
+        if (currentChatId) {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (chat) chat.apiConfigured = true;
+        }
+    }
+
+    // Show chat messages if API is configured
+    renderMessages();
+}
+
+function openSettings() {
+    $('apiKeyInput').value = settings.apiKey;
+    $('baseUrlInput').value = settings.baseUrl;
+    $('modelInput').value = settings.model;
+    $('temperatureInput').value = settings.temperature;
+    $('maxTokensInput').value = settings.maxTokens;
+    $('settingsModal').style.display = 'flex';
+    setTimeout(() => $('apiKeyInput').focus(), 100);
+}
+
+function closeSettings() {
+    $('settingsModal').style.display = 'none';
+}
+
+function updateUI() {
+    const hasKey = !!settings.apiKey;
+    $('modelBadge').textContent = settings.model || 'deepseek-chat';
+    $('sendBtn').disabled = !hasKey || isGenerating;
+}
+
+// ============ Chat Management ============
+function loadChats() {
+    try {
+        const saved = localStorage.getItem('deepseek_chats');
+        if (saved) {
+            chats = JSON.parse(saved);
+        }
+    } catch (e) {
+        chats = [];
+    }
+}
+
+function saveChats() {
+    localStorage.setItem('deepseek_chats', JSON.stringify(chats));
+}
+
+function newChat() {
+    const id = Date.now().toString();
+    const chat = {
+        id,
+        title: 'New Chat',
+        messages: [],
+        apiConfigured: !!settings.apiKey,
+        createdAt: Date.now()
+    };
+    chats.unshift(chat);
+    currentChatId = id;
+    saveChats();
+    renderChatList();
+    renderMessages();
+    closeSidebar();
+}
+
+function switchChat(id) {
+    currentChatId = id;
+    renderChatList();
+    renderMessages();
+    closeSidebar();
+}
+
+function deleteChat(id, e) {
+    e.stopPropagation();
+    if (!confirm('Delete this chat?')) return;
+    chats = chats.filter(c => c.id !== id);
+    if (currentChatId === id) {
+        if (chats.length > 0) {
+            currentChatId = chats[0].id;
+        } else {
+            currentChatId = null;
+        }
+    }
+    saveChats();
+    renderChatList();
+    renderMessages();
+}
+
+function renderChatList() {
+    const list = $('chatList');
+    list.innerHTML = chats.map(c => `
+        <div class="chat-item ${c.id === currentChatId ? 'active' : ''}"
+             onclick="switchChat('${c.id}')">
+            <span>${escapeHtml(c.title)}</span>
+            <button class="delete-btn" onclick="deleteChat('${c.id}', event)" title="Delete">×</button>
+        </div>
+    `).join('');
+}
+
+function renderMessages() {
+    const container = $('messages');
+    const emptyState = $('emptyState');
+
+    if (!currentChatId) {
+        container.innerHTML = '';
+        container.appendChild(emptyState);
+        emptyState.style.display = '';
+        return;
+    }
+
+    const chat = chats.find(c => c.id === currentChatId);
+    if (!chat || chat.messages.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(emptyState);
+        emptyState.style.display = '';
+        return;
+    }
+
+    emptyState.style.display = 'none';
+    container.innerHTML = chat.messages.map(m => `
+        <div class="message ${m.role}">
+            <div class="avatar">${m.role === 'user' ? 'Y' : 'DS'}</div>
+            <div class="bubble">${formatMessage(m.content)}</div>
+        </div>
+    `).join('');
+
+    container.scrollTop = container.scrollHeight;
+}
+
+function formatMessage(text) {
+    let html = escapeHtml(text);
+
+    // Code blocks with language
+    html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
+    });
+
+    // Inline code
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    // Bold
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+    // Italic
+    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+    // Newlines to <br> (but not inside pre)
+    html = html.replace(/\n/g, '<br>');
+
+    return html;
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// ============ Sidebar Mobile ============
+function toggleSidebar() {
+    const sidebar = $('sidebar');
+    const overlay = $('overlayBg');
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('open');
+}
+
+function closeSidebar() {
+    const sidebar = $('sidebar');
+    const overlay = $('overlayBg');
+    sidebar.classList.remove('open');
+    overlay.classList.remove('open');
+}
+
+// ============ Chat Logic ============
+function handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+}
+
+async function sendMessage() {
+    if (isGenerating) return;
+
+    const input = $('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    if (!settings.apiKey) {
+        alert('Please configure your DeepSeek API key in Settings first.');
+        openSettings();
+        return;
+    }
+
+    // Create chat if needed
+    if (!currentChatId) {
+        newChat();
+    }
+
+    const chat = chats.find(c => c.id === currentChatId);
+    if (!chat) return;
+
+    // Add user message
+    chat.messages.push({ role: 'user', content: text });
+
+    // Set title from first message
+    if (chat.messages.length === 1) {
+        chat.title = text.slice(0, 40) + (text.length > 40 ? '...' : '');
+    }
+
+    input.value = '';
+    input.style.height = 'auto';
+    saveChats();
+    renderChatList();
+    renderMessages();
+    updateUI();
+
+    // Add placeholder bot message
+    const botIdx = chat.messages.length;
+    chat.messages.push({ role: 'assistant', content: '' });
+    renderMessages();
+
+    // Prepare API messages
+    const apiMessages = chat.messages.slice(0, -1).map(m => ({
+        role: m.role,
+        content: m.content
+    }));
+
+    isGenerating = true;
+    $('sendBtn').disabled = true;
+
+    try {
+        const baseUrl = settings.baseUrl.replace(/\/$/, '');
+        const response = await fetch(`${baseUrl}/v1/chat/completions`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${settings.apiKey}`
+            },
+            body: JSON.stringify({
+                model: settings.model,
+                messages: apiMessages,
+                temperature: settings.temperature,
+                max_tokens: settings.maxTokens,
+                stream: false
+            })
+        });
+
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.error?.message || `HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        const reply = data.choices?.[0]?.message?.content || '(No response)';
+
+        chat.messages[botIdx].content = reply;
+        saveChats();
+        renderMessages();
+    } catch (err) {
+        chat.messages[botIdx].content = `**Error:** ${err.message}`;
+        saveChats();
+        renderMessages();
+    } finally {
+        isGenerating = false;
+        $('sendBtn').disabled = false;
+        $('userInput').focus();
+    }
+}
+
+// ============ Keyboard Shortcuts ============
+document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault();
+        openSettings();
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+        e.preventDefault();
+        newChat();
+    }
+});
+
+// Start
+init();
+</script>
+</body>
+</html>
