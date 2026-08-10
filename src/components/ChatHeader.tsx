@@ -17,7 +17,7 @@ export function ChatHeader({
   onEditConfig,
   onOpenSettings,
 }: Props) {
-  const { settings } = useStore();
+  const { settings, isSearching } = useStore();
 
   if (!chat) {
     return (
@@ -35,7 +35,6 @@ export function ChatHeader({
         <span className="text-sm text-[var(--text-muted)]">
           สร้างแชทใหม่เพื่อเริ่ม
         </span>
-        {/* Spacer */}
         <div className="flex-1" />
         <span className="text-xs bg-pink-50 text-pink-800 px-2 py-0.5 rounded-full font-semibold font-heading cursor-pointer" onClick={onOpenSettings}>
           {settings.model}
@@ -48,6 +47,7 @@ export function ChatHeader({
   const langId = chat.config.responseLanguage;
   const langObj = RESPONSE_LANGUAGES.find((l) => l.id === langId);
   const langFlag = langObj?.label.split(" ")[0] ?? "";
+  const hasWebSearch = chat.config.webSearch && settings.search.provider !== "none";
 
   return (
     <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-light)] bg-white min-h-[48px] flex-wrap">
@@ -85,6 +85,20 @@ export function ChatHeader({
         </span>
       )}
 
+      {/* Web Search badge */}
+      {hasWebSearch && (
+        <span
+          onClick={onEditConfig}
+          className={`text-[11px] px-2 py-0.5 rounded-full font-semibold cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-1 ${
+            isSearching
+              ? "bg-blue-50 text-blue-700 animate-pulse"
+              : "bg-blue-50 text-blue-700"
+          }`}
+        >
+          🔍 {isSearching ? "กำลังค้นหา..." : "Web Search"}
+        </span>
+      )}
+
       {/* Edit config */}
       <button
         onClick={onEditConfig}
@@ -96,7 +110,6 @@ export function ChatHeader({
         แก้ไข
       </button>
 
-      {/* Spacer */}
       <div className="flex-1" />
 
       {/* Model badge */}

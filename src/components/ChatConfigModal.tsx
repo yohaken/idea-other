@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useStore } from "@/lib/store";
 import {
   COUNTRY_SOURCES,
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function ChatConfigModal({ editingChatId, onClose }: Props) {
-  const { chats, newChat, updateChatConfig } = useStore();
+  const { chats, newChat, updateChatConfig, settings } = useStore();
 
   const existing = editingChatId
     ? chats.find((c) => c.id === editingChatId)
@@ -29,8 +29,12 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
     existing?.config.responseLanguage ?? DEFAULT_CHAT_CONFIG.responseLanguage
   );
   const [name, setName] = useState(existing?.config.name ?? "");
+  const [webSearch, setWebSearch] = useState(
+    existing?.config.webSearch ?? DEFAULT_CHAT_CONFIG.webSearch
+  );
 
   const isEditing = !!editingChatId;
+  const searchAvailable = settings.search.provider !== "none";
 
   function toggleSource(id: string) {
     setSources((prev) =>
@@ -39,7 +43,7 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
   }
 
   function handleSave() {
-    const config: ChatConfig = { sources, responseLanguage, name: name.trim() };
+    const config: ChatConfig = { sources, responseLanguage, name: name.trim(), webSearch: webSearch && searchAvailable };
     if (isEditing && editingChatId) {
       updateChatConfig(editingChatId, config);
     } else {
@@ -48,7 +52,12 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
     onClose();
   }
 
-  const promptPreview = buildSystemPrompt({ sources, responseLanguage });
+  const promptPreview = buildSystemPrompt({
+    sources,
+    responseLanguage,
+    webSearch,
+    searchResults: webSearch && searchAvailable ? `[ผลการค้นหาอินเทอร์เน็ต ${settings.search.resultCount} รายการจากคำถามของผู้ใช้]` : undefined,
+  });
 
   return (
     <div
@@ -162,6 +171,57 @@ export function ChatConfigModal({ editingChatId, onClose }: Props) {
             </label>
           ))}
         </div>
+
+        <hr className="border-t border-[var(--border-light)] my-4" />
+
+        {/* Web Search toggle */}
+        {searchAvailable ? (
+          <>
+            <label
+              onClick={() => setWebSearch(!webSearch)}
+              className={`
+                flex items-center justify-between px-3 py-3 rounded-lg border cursor-pointer
+                transition-all select-none mb-4
+                ${
+                  webSearch
+                    ? "border-[var(--brand)] bg-[var(--brand-light)]"
+                    : "border-[var(--border-light)] hover:border-[var(--brand)]"
+                }
+              `}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-base">🔍</span>
+                <div>
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    Web Search — ค้นหาข้อมูลจากอินเทอร์เน็ต
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    AI จะค้นหาข้อมูลจริงจากเว็บก่อนตอบ
+                  </p>
+                </div>
+              </div>
+              <div
+                className={`
+                  w-10 h-6 rounded-full transition-colors flex items-center px-[3px]
+                  ${webSearch ? "bg-[var(--brand)]" : "bg-[var(--border-medium)]"}
+                `}
+              >
+                <div
+                  className={`
+                    w-[18px] h-[18px] rounded-full bg-white shadow-sm transition-transform
+                    ${webSearch ? "translate-x-[16px]" : "translate-x-0"}
+                  `}
+                />
+              </div>
+            </label>
+          </>
+        ) : (
+          <div className="mb-4 p-3 rounded-lg bg-[var(--bg-input)] border border-[var(--border-light)] text-xs text-[var(--text-muted)] text-center">
+            🔍 ยังไม่ได้ตั้งค่า Web Search — ไปที่{" "}
+            <span className="text-[var(--brand)] font-semibold">ตั้งค่า API</span>{" "}
+            เพื่อเปิดใช้งาน
+          </div>
+        )}
 
         <hr className="border-t border-[var(--border-light)] my-4" />
 

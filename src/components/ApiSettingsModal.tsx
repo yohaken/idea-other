@@ -16,12 +16,22 @@ export function ApiSettingsModal({ onClose }: Props) {
   const [temperature, setTemperature] = useState(String(settings.temperature));
   const [maxTokens, setMaxTokens] = useState(String(settings.maxTokens));
 
+  // Search
+  const [searchProvider, setSearchProvider] = useState(settings.search.provider);
+  const [braveApiKey, setBraveApiKey] = useState(settings.search.braveApiKey);
+  const [customSearchUrl, setCustomSearchUrl] = useState(settings.search.customSearchUrl);
+  const [resultCount, setResultCount] = useState(String(settings.search.resultCount));
+
   useEffect(() => {
     setApiKey(settings.apiKey);
     setBaseUrl(settings.baseUrl);
     setModel(settings.model);
     setTemperature(String(settings.temperature));
     setMaxTokens(String(settings.maxTokens));
+    setSearchProvider(settings.search.provider);
+    setBraveApiKey(settings.search.braveApiKey);
+    setCustomSearchUrl(settings.search.customSearchUrl);
+    setResultCount(String(settings.search.resultCount));
   }, [settings]);
 
   function handleSave() {
@@ -31,6 +41,12 @@ export function ApiSettingsModal({ onClose }: Props) {
       model,
       temperature: parseFloat(temperature) || 0.7,
       maxTokens: parseInt(maxTokens) || 4096,
+      search: {
+        provider: searchProvider,
+        braveApiKey: braveApiKey.trim(),
+        customSearchUrl: customSearchUrl.trim(),
+        resultCount: parseInt(resultCount) || 5,
+      },
     });
     onClose();
   }
@@ -145,6 +161,80 @@ export function ApiSettingsModal({ onClose }: Props) {
             />
           </div>
         </div>
+
+        <hr className="border-t border-[var(--border-light)] my-4" />
+
+        {/* Search Section */}
+        <div className="mb-4">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+            🔍 ค้นหาข้อมูล (Web Search)
+          </label>
+          <select
+            value={searchProvider}
+            onChange={(e) => setSearchProvider(e.target.value as "none" | "brave" | "custom")}
+            className="w-full px-3 py-2.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-input)] text-sm outline-none focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] transition-all font-body"
+          >
+            <option value="none">❌ ไม่ใช้ (ปิด)</option>
+            <option value="brave">🦁 Brave Search API</option>
+            <option value="custom">🔧 Custom Endpoint</option>
+          </select>
+          <p className="text-[11px] text-[var(--text-muted)] mt-1">
+            Brave Search มีฟรี 2,000 queries/เดือน{" "}
+            <a href="https://brave.com/search/api/" target="_blank" rel="noopener" className="text-[var(--brand)] underline">
+              สมัครที่นี่
+            </a>
+          </p>
+        </div>
+
+        {searchProvider === "brave" && (
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              Brave Search API Key
+            </label>
+            <input
+              type="password"
+              value={braveApiKey}
+              onChange={(e) => setBraveApiKey(e.target.value)}
+              placeholder="BSA-..."
+              className="w-full px-3 py-2.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-input)] text-sm outline-none focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] transition-all tracking-[1px] font-body"
+            />
+          </div>
+        )}
+
+        {searchProvider === "custom" && (
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              Custom Search Endpoint URL
+            </label>
+            <input
+              type="text"
+              value={customSearchUrl}
+              onChange={(e) => setCustomSearchUrl(e.target.value)}
+              placeholder="https://your-search-api.com/search"
+              className="w-full px-3 py-2.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-input)] text-sm outline-none focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] transition-all font-body"
+            />
+            <p className="text-[11px] text-[var(--text-muted)] mt-1">
+              ต้องรับ POST JSON `{"{"}query, count{"}"}` และตอบ `{"{"}results: [{"{"}title, url, snippet{"}"}]{"}"}`
+            </p>
+          </div>
+        )}
+
+        {searchProvider !== "none" && (
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              จำนวนผลการค้นหา
+            </label>
+            <input
+              type="number"
+              value={resultCount}
+              onChange={(e) => setResultCount(e.target.value)}
+              min="1"
+              max="10"
+              placeholder="5"
+              className="w-full px-3 py-2.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-input)] text-sm outline-none focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)] transition-all font-body"
+            />
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex gap-2 justify-end">

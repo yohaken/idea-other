@@ -8,7 +8,13 @@ import React, {
   useCallback,
 } from "react";
 import type { Chat, ChatConfig, ChatMessage, AppSettings } from "./types";
-import { DEFAULT_SETTINGS } from "./constants";
+import {
+  DEFAULT_SETTINGS,
+  buildSystemPrompt,
+  searchBrave,
+  searchCustom,
+  formatSearchResults,
+} from "./constants";
 
 /* ── State ── */
 
@@ -16,6 +22,7 @@ interface StoreState {
   chats: Chat[];
   currentChatId: string | null;
   isGenerating: boolean;
+  isSearching: boolean;
   settings: AppSettings;
 }
 
@@ -23,6 +30,7 @@ const initialState: StoreState = {
   chats: [],
   currentChatId: null,
   isGenerating: false,
+  isSearching: false,
   settings: { ...DEFAULT_SETTINGS },
 };
 
@@ -38,6 +46,7 @@ type Action =
   | { type: "ADD_MESSAGE"; chatId: string; message: ChatMessage }
   | { type: "SET_BOT_REPLY"; chatId: string; idx: number; content: string }
   | { type: "SET_GENERATING"; value: boolean }
+  | { type: "SET_SEARCHING"; value: boolean }
   | { type: "SET_SETTINGS"; settings: AppSettings };
 
 function reducer(state: StoreState, action: Action): StoreState {
@@ -88,6 +97,8 @@ function reducer(state: StoreState, action: Action): StoreState {
     }
     case "SET_GENERATING":
       return { ...state, isGenerating: action.value };
+    case "SET_SEARCHING":
+      return { ...state, isSearching: action.value };
     case "SET_SETTINGS":
       return { ...state, settings: action.settings };
     default:
@@ -128,7 +139,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const chats: Chat[] = JSON.parse(raw);
         chats.forEach((c) => {
-          if (!c.config) c.config = { sources: ["cn"], responseLanguage: "auto", name: "" };
+          if (!c.config) {
+            c.config = { sources: ["cn"], responseLanguage: "auto", name: "", webSearch: false };
+          } else if (c.config.webSearch === undefined) {
+            c.config.webSearch = false;
+          }
         });
         dispatch({ type: "LOAD_CHATS", chats });
       }
@@ -137,6 +152,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem("deepseek_settings");
       if (raw) {
         const s = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        if (!s.search) s.search = { provider: "none", braveApiKey: "", customSearchUrl: "", resultCount: 5 };
         dispatch({ type: "LOAD_SETTINGS", settings: s });
       }
     } catch {}
@@ -219,9 +235,53 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       dispatch({ type: "SET_GENERATING", value: true });
 
-      // Build messages
-      const { buildSystemPrompt } = await import("./constants");
-      const systemPrompt = buildSystemPrompt(chat.config);
+      // ======== WEB SEARCH ========
+      let searchResultsText = "";
+      const shouldSearch =
+        chat.config.webSearch &&
+        state.settings.search.provider !== "none";
+
+      if (shouldSearch) {
+        dispatch({ type: "SET_SEARCHING", value: true });
+
+        try {
+          let results;
+          const { provider, braveApiKey, customSearchUrl, resultCount } =
+            state.settings.search;
+
+          if (provider === "brave" && braveApiKey) {
+            results = await searchBrave(content, braveApiKey, resultCount);
+          } else if (provider === "custom" && customSearchUrl) {
+            results = await searchCustom(content, customSearchUrl, resultCount);
+          }
+
+          if (results && results.length > 0) {
+            searchResultsText = formatSearchResults(results, content);
+          }
+        } catch (err) {
+          console.warn("Search failed:", err);
+          searchResultsText = "";
+        } finally {
+          dispatch({ type: "SET_SEARCHING", value: false });
+        }
+      }
+
+      // Update placeholder to show search status
+      if (searchResultsText) {
+        dispatch({
+          type: "SET_BOT_REPLY",
+          chatId,
+          idx: chat.messages.length + 1,
+          content: `🔍 ค้นหาข้อมูลแล้ว ${state.settings.search.resultCount} รายการ...`,
+        });
+      }
+
+      // ======== BUILD API MESSAGES ========
+      const systemPrompt = buildSystemPrompt({
+        ...chat.config,
+        searchResults: searchResultsText || undefined,
+      });
+
       const apiMessages = [];
       if (systemPrompt) {
         apiMessages.push({ role: "system", content: systemPrompt });
@@ -262,7 +322,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         dispatch({
           type: "SET_BOT_REPLY",
           chatId,
-          idx: chat.messages.length + 1, // +1 because we just added placeholder
+          idx: chat.messages.length + 1,
           content: reply,
         });
       } catch (err: unknown) {
