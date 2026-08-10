@@ -1,7 +1,6 @@
 "use client";
 
 import { useStore } from "@/lib/store";
-import { ChatArea } from "@/components/ChatArea";
 import { Sidebar } from "@/components/Sidebar";
 import { BottomNav } from "@/components/BottomNav";
 import { ChatHeader } from "@/components/ChatHeader";
@@ -32,7 +31,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-[var(--bg-canvas)]">
-      {/* Sidebar (desktop) + mobile overlay */}
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -43,7 +41,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }}
       />
 
-      {/* Main */}
       <div className="flex flex-1 flex-col min-w-0">
         <ChatHeader
           chat={chat}
@@ -52,22 +49,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onOpenSettings={() => setShowSettings(true)}
         />
 
-        <ChatArea
-          messages={chat?.messages ?? []}
-          isGenerating={false}
-        />
+        {children}
 
-        {/* BottomNav (mobile) */}
         <BottomNav
           onNewChat={openNewChatConfig}
           onOpenSettings={() => setShowSettings(true)}
           onSidebarToggle={() => setSidebarOpen((v) => !v)}
         />
-
-        {children}
       </div>
 
-      {/* Modals */}
       {showConfig && (
         <ChatConfigModal
           editingChatId={configEditingId}

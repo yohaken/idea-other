@@ -2,8 +2,7 @@
 
 import { useStore } from "@/lib/store";
 import { ChatArea } from "@/components/ChatArea";
-import { ChatInputArea } from "@/components/ChatInput";
-import { ChatInputMobile } from "@/components/ChatInputMobile";
+import { ChatInput } from "@/components/ChatInput";
 
 export default function HomePage() {
   const { chats, currentChatId, isGenerating } = useStore();
@@ -15,8 +14,7 @@ export default function HomePage() {
         messages={chat?.messages ?? []}
         isGenerating={isGenerating}
       />
-      <ChatInputArea />
-      <ChatInputMobile />
+      <ChatInput />
     </div>
   );
 }

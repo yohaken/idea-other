@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useStore } from "@/lib/store";
 
-export function ChatInputArea() {
+export function ChatInput() {
   const { sendMessage, isGenerating, currentChatId, settings } = useStore();
   const [text, setText] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -41,8 +41,8 @@ export function ChatInputArea() {
   }
 
   return (
-    <div className="p-3 pb-safe bg-white border-t border-[var(--border-light)] hidden md:block">
-      <div className="max-w-3xl mx-auto flex gap-2 bg-[var(--bg-input)] border border-[var(--border-light)] rounded-xl p-1.5 transition-all focus-within:border-[var(--brand)] focus-within:shadow-[0_0_0_3px_rgba(79,70,229,0.10)]">
+    <div className="bg-white border-t border-[var(--border-light)] p-2 pb-safe md:p-3">
+      <div className="mx-auto max-w-3xl flex gap-1.5 md:gap-2 bg-[var(--bg-input)] border border-[var(--border-light)] rounded-xl p-1.5 transition-all focus-within:border-[var(--brand)] focus-within:shadow-[0_0_0_3px_rgba(79,70,229,0.10)]">
         <textarea
           ref={textareaRef}
           value={text}
@@ -54,12 +54,12 @@ export function ChatInputArea() {
           placeholder="พิมพ์ข้อความ..."
           rows={1}
           disabled={disabled}
-          className="flex-1 bg-transparent px-2.5 py-2 text-sm resize-none outline-none text-[var(--text-primary)] placeholder:text-[var(--text-muted)] leading-relaxed disabled:opacity-50 font-body"
+          className="flex-1 bg-transparent px-2 py-1.5 md:py-2 text-sm resize-none outline-none text-[var(--text-primary)] placeholder:text-[var(--text-muted)] leading-relaxed disabled:opacity-50 font-body"
         />
         <button
           onClick={handleSend}
           disabled={disabled || !text.trim()}
-          className="self-end flex items-center justify-center p-2 rounded-lg bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)] disabled:bg-[var(--border-medium)] disabled:cursor-not-allowed transition-colors"
+          className="self-end flex items-center justify-center p-1.5 md:p-2 rounded-lg bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)] disabled:bg-[var(--border-medium)] disabled:cursor-not-allowed transition-colors"
         >
           <svg
             viewBox="0 0 24 24"
